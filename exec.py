@@ -66,13 +66,14 @@ def collect_video_paths(init_input)->list:
                 valid_videos.append(p)
     return list(dict.fromkeys(valid_videos))
 
-def build_cmd(script:str,input_path:str)->list:
+def build_cmd(script:str,input_path:str,with_base_audio:float=0.0)->list:
     if getattr(sys, "frozen", False):
         executable = Path(sys.executable).resolve().parent / f"{Path(script).stem}.exe"
         args=[str(executable),"-i",input_path]
     else:
         args=[sys.executable,"-u",os.path.join(BASE_DIR,script),"-i",input_path]
     for flag,val in DEFAULT_DATA.get(script,[]):args.extend([flag,str(val)])
+    if script=="s6_video_complex.py":args.extend(["-ba",str(with_base_audio)])
     return args
 
 def find_first_existing(wdir:Path,candidates:list[str])->Path|None:
@@ -151,7 +152,8 @@ def main():
         agr(default=0,name_or_flags=('-s5','--s5_ocr_delogo'),type=str2bool),
         agr(default=0,name_or_flags=('-s5.1','--s5.1_ocr_delogo_gui'),type=str2bool),
         agr(default=1,name_or_flags=('-s6','--s6_video_complex'),type=str2bool),
-        agr(default=IS_NEW_CMD_WINDOWN,name_or_flags=('-nw','--new_window'),type=str2bool)
+        agr(default=IS_NEW_CMD_WINDOWN,name_or_flags=('-nw','--new_window'),type=str2bool),
+        agr(default=0.5,name_or_flags=('-wba','--with_base_audio'),type=float)
     )
     video_list=collect_video_paths(args.input)
     if not video_list:
@@ -181,7 +183,10 @@ def main():
             if check_outputs_exist(expected_outs):
                 for p_out in expected_outs:txt.magenta(f'[PASS] "{str(p_out)}"')
                 continue
-            cmd_args=build_cmd(script,video_path)
+            base_audio=0.0
+            if not bool(args.s0_demucs) and float(args.with_base_audio)>0:
+                base_audio=float(args.with_base_audio)
+            cmd_args=build_cmd(script,video_path,base_audio)
             txt.white(f"🚀 [{idx}/{total_tasks}] Launching: {script}")
             exit_code=run_cmd(cmd_args,script,new_window=bool(args.new_window))
             if exit_code!=0:txt.red(f"❌ Process {script} failed (Exit code: {exit_code})")
@@ -190,5 +195,6 @@ def main():
                     if p_out.exists()and p_out.stat().st_size>0:txt.green(f'[DONE]: "{str(p_out)}"')
                 txt.green(f"✅ Completed successfully: {script}")
     txt.cyan("\n🎉 ALL PIPELINE TASKS COMPLETED FOR ALL VIDEOS!")
+
 
 if __name__=='__main__':main()

@@ -161,10 +161,13 @@ def build_images_from_keyframes(keyframes_list: List[Video_Keyframes], total_dur
         for f in vk.frames: imgs.append(Clip_Video(start=getattr(f, 'start', .0), end=getattr(f, 'end', total_dur) or total_dur, layer=vk.clip.layer, scale=f.scale, opacity=f.opacity, focus=f.focus, source=Source(path=p, start=.0, end=total_dur)))
     return imgs
 
-def prepare_and_render(input_media: Union[str, Path], output_target: Optional[Union[str, Path]] = None, lang: str = TAR_LANG, config_path: Optional[Union[str, Path]] = None, start: float = 0.0, end: float = 0.0) -> Optional[Path]:
+def prepare_and_render(input_media: Union[str, Path], output_target: Optional[Union[str, Path]] = None, lang: str = TAR_LANG, config_path: Optional[Union[str, Path]] = None, start: float = 0.0, end: float = 0.0, base_audio: Optional[float] = None) -> Optional[Path]:
     source = Path(input_media).resolve()
     if not source.exists(): return None
-    cfg = RC.load(config_path); total_dur = get_media_duration(source); st, en = max(.0, float(start)), float(end)
+    cfg = RC.load(config_path)
+    if base_audio is not None:
+        cfg.base_audio.volume = max(0.0, float(base_audio))
+    total_dur = get_media_duration(source); st, en = max(.0, float(start)), float(end)
     if en > st: en_val = min(total_dur, en)
     elif 0 < en <= st: en_val = min(total_dur, st + en)
     else: en_val = total_dur

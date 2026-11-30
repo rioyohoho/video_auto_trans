@@ -13,12 +13,13 @@ def main():
     parser.add_argument('-c','--config',default=RENDER_CONFIG)
     parser.add_argument('-st','--start',default=0,type=float)
     parser.add_argument('-en','--end',default=0,type=float)
+    parser.add_argument('-ba','--base-audio',default=None,type=float)
     args=parser.parse_args()
     wss=find_workspaces(args.input)
     if not wss:
         out=Path(args.output).resolve()if args.output else Path(args.input).parent/f"{Path(args.input).stem}_{args.lang}_final.mp4"
         if out.exists()and out.stat().st_size>0:return txt.magenta(f'[PASS] "{str(out)}"')
-        prepare_and_render(input_media=Path(args.input),output_target=out,lang=args.lang,config_path=args.config,start=args.start,end=args.end)
+        prepare_and_render(input_media=Path(args.input),output_target=out,lang=args.lang,config_path=args.config,start=args.start,end=args.end,base_audio=args.base_audio)
         if out.exists()and out.stat().st_size>0:txt.green(f'[DONE]: "{str(out)}"')
         return
     for ws in wss:
@@ -26,7 +27,7 @@ def main():
         if out.exists()and out.stat().st_size>0:
             txt.magenta(f'[PASS] "{str(out)}"')
             continue
-        prepare_and_render(input_media=ws.media_path,output_target=out,lang=args.lang,config_path=args.config,start=args.start,end=args.end)
+        prepare_and_render(input_media=ws.media_path,output_target=out,lang=args.lang,config_path=args.config,start=args.start,end=args.end,base_audio=args.base_audio)
         if out.exists()and out.stat().st_size>0:txt.green(f'[DONE]: "{str(out)}"')
 
 if __name__=='__main__':main()
