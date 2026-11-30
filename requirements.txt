@@ -30,3 +30,4 @@ torchaudio
 easyocr
 audio-separator[cpu]
 faster-whisper
+send2trash
