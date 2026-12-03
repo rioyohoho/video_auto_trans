@@ -153,7 +153,7 @@ def main():
         agr(default=0,name_or_flags=('-s5.1','--s5.1_ocr_delogo_gui'),type=str2bool),
         agr(default=1,name_or_flags=('-s6','--s6_video_complex'),type=str2bool),
         agr(default=IS_NEW_CMD_WINDOWN,name_or_flags=('-nw','--new_window'),type=str2bool),
-        agr(default=0.5,name_or_flags=('-wba','--with_base_audio'),type=float)
+        agr(default=0.15,name_or_flags=('-wba','--with_base_audio'),type=float)
     )
     video_list=collect_video_paths(args.input)
     if not video_list:
