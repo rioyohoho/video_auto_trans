@@ -60,4 +60,4 @@ if __name__=='__main__':
     )
     t=Path(args.temple)
     if not t.is_absolute():t=PATH_BASE/t
-    for ws in find_workspaces(args.input):run_tts(ws,args.language,t)
+    for ws in find_workspaces(args.input,args.output):run_tts(ws,args.language,t)

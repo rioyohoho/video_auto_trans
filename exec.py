@@ -66,13 +66,36 @@ def collect_video_paths(init_input)->list:
                 valid_videos.append(p)
     return list(dict.fromkeys(valid_videos))
 
-def build_cmd(script:str,input_path:str,with_base_audio:float=0.0)->list:
+def resolve_output_dir(requested_output:str|None,video_path:str)->Path:
+    fallback=Path(video_path).resolve().parent
+    if not requested_output:
+        return fallback
+    try:
+        output_dir=Path(requested_output).expanduser()
+        if not output_dir.is_absolute():
+            output_dir=Path.cwd()/output_dir
+        output_dir=output_dir.resolve()
+        if output_dir.exists()and not output_dir.is_dir():
+            txt.yellow(f'⚠️ Output path is not a directory: "{output_dir}". Using: "{fallback}"')
+            return fallback
+        output_dir.mkdir(parents=True,exist_ok=True)
+        if not output_dir.is_dir():
+            txt.yellow(f'⚠️ Cannot use output directory: "{output_dir}". Using: "{fallback}"')
+            return fallback
+        return output_dir
+    except (OSError,ValueError)as exc:
+        txt.yellow(f'⚠️ Cannot use output directory "{requested_output}": {exc}. Using: "{fallback}"')
+        return fallback
+
+def build_cmd(script:str,input_path:str,with_base_audio:float=0.0,output_dir:Path|None=None)->list:
     if getattr(sys, "frozen", False):
         executable = Path(sys.executable).resolve().parent / f"{Path(script).stem}.exe"
         args=[str(executable),"-i",input_path]
     else:
         args=[sys.executable,"-u",os.path.join(BASE_DIR,script),"-i",input_path]
     for flag,val in DEFAULT_DATA.get(script,[]):args.extend([flag,str(val)])
+    if output_dir:
+        args.extend(["-o",str(output_dir)])
     if script=="s6_video_complex.py":args.extend(["-ba",str(with_base_audio)])
     return args
 
@@ -82,8 +105,9 @@ def find_first_existing(wdir:Path,candidates:list[str])->Path|None:
         if p.exists()and p.stat().st_size>0:return p
     return None
 
-def get_expected_outputs(script:str,video_path:str)->list[Path]:
-    p=Path(video_path).resolve();stem=p.stem;wdir=p.parent/stem
+def get_expected_outputs(script:str,video_path:str,output_dir:str)->list[Path]:
+    p=Path(video_path).resolve();stem=p.stem
+    wdir=Path(output_dir)/stem
     cfg_dict=dict(DEFAULT_DATA.get(script,[]))
     langs=[l.strip()for l in cfg_dict.get('-l',TAR_LANG).split(',')if l.strip()]
     if script=="s0_demucs.py":return[wdir/f"{stem}_vocal.mp3",wdir/f"{stem}_music.mp3"]
@@ -103,7 +127,11 @@ def get_expected_outputs(script:str,video_path:str)->list[Path]:
         for l in langs:outs.extend([wdir/f"{stem}_S.{l}.json",wdir/f"{stem}_S.{l}.srt"])
         return outs
     if script in("s5_ocr_delogo.py","s5.1_ocr_delogo_gui.py"):return[wdir/"blurs.json"]
-    if script=="s6_video_complex.py":return[p.parent/f"{stem}_{l}_final.mp4"for l in langs]
+    if script=="s6_video_complex.py":
+        final_outputs = [p.parent/f"{stem}_{l}_final.mp4"for l in langs]
+        if output_dir:
+            final_outputs = [Path(output_dir)/f"{stem}_{l}_final.mp4"for l in langs]
+        return final_outputs
     return[]
 
 def check_outputs_exist(paths:list[Path])->bool:
@@ -153,7 +181,8 @@ def main():
         agr(default=0,name_or_flags=('-s5.1','--s5.1_ocr_delogo_gui'),type=str2bool),
         agr(default=1,name_or_flags=('-s6','--s6_video_complex'),type=str2bool),
         agr(default=IS_NEW_CMD_WINDOWN,name_or_flags=('-nw','--new_window'),type=str2bool),
-        agr(default=0.15,name_or_flags=('-wba','--with_base_audio'),type=float)
+        agr(default=0.15,name_or_flags=('-wba','--with_base_audio'),type=float),
+        agr(default=None,name_or_flags=('-o','--output'),type=str)
     )
     video_list=collect_video_paths(args.input)
     if not video_list:
@@ -179,19 +208,20 @@ def main():
     for i,video_path in enumerate(video_list,1):
         txt.yellow(f'[{i}/{size}] "{video_path}"')
         for idx,script in enumerate(selected_tasks,1):
-            expected_outs=get_expected_outputs(script,video_path)
+            output_dir=resolve_output_dir(getattr(args,'output',None),video_path)
+            expected_outs=get_expected_outputs(script,video_path,str(output_dir))
             if check_outputs_exist(expected_outs):
                 for p_out in expected_outs:txt.magenta(f'[PASS] "{str(p_out)}"')
                 continue
             base_audio=0.0
             if not bool(args.s0_demucs) and float(args.with_base_audio)>0:
                 base_audio=float(args.with_base_audio)
-            cmd_args=build_cmd(script,video_path,base_audio)
+            cmd_args=build_cmd(script,video_path,base_audio,output_dir)
             txt.white(f"🚀 [{idx}/{total_tasks}] Launching: {script}")
             exit_code=run_cmd(cmd_args,script,new_window=bool(args.new_window))
             if exit_code!=0:txt.red(f"❌ Process {script} failed (Exit code: {exit_code})")
             else:
-                for p_out in get_expected_outputs(script,video_path):
+                for p_out in get_expected_outputs(script,video_path,str(output_dir)):
                     if p_out.exists()and p_out.stat().st_size>0:txt.green(f'[DONE]: "{str(p_out)}"')
                 txt.green(f"✅ Completed successfully: {script}")
     txt.cyan("\n🎉 ALL PIPELINE TASKS COMPLETED FOR ALL VIDEOS!")

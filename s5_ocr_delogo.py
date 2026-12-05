@@ -48,7 +48,12 @@ if __name__=='__main__':
     video_list=get_video_list(inp)
     for src in video_list:
         txt.yellow(f"--- Đang xử lý video: {src.name} ---")
-        out=Path(args.output).resolve()if args.output else(src.parent/src.stem/"blurs.json")
+        if args.output:
+            candidate=Path(args.output).resolve()
+            if candidate.suffix.lower()=='.json':out=candidate
+            else:out=candidate/src.stem/'blurs.json'
+        else:out=src.parent/src.stem/'blurs.json'
+        out.parent.mkdir(parents=True,exist_ok=True)
         if out.exists()and out.stat().st_size>0:
             txt.magenta(f'[PASS] "{str(out)}"')
             continue

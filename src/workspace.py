@@ -18,10 +18,14 @@ class TransModel(IntEnum):
     L_TRAN=3
 
 class Workspace:
-    def __init__(self,media_path:Path):
+    def __init__(self,media_path:Path,output_root:Path|str|None=None):
         self.media_path=media_path.resolve()
         self.stem=self.media_path.stem
         self.root_dir=self.media_path.parent
+        if output_root:
+            root=Path(output_root).expanduser()
+            if not root.is_absolute():root=Path.cwd()/root
+            self.root_dir=root.resolve()
         self.work_dir=self.root_dir/self.stem
         self.work_dir.mkdir(parents=True,exist_ok=True)
     def vocal_path(self,e:str='.mp3')->Path:return self.work_dir/f"{self.stem}_vocal{e}"
@@ -85,24 +89,24 @@ class Workspace:
     def final_video(self,lang:str)->Path:return self.root_dir/f"{self.stem}_{lang}_final.mp4"
     def get_mix_volumes(self):return{'speech':aud.speechs.value if aud.speechs.value>0 else 1.0,'music':aud.music.value or 0,'vocal':aud.vocal.value or 0}
 
-def find_workspaces(input_target:str|Path=None)->list[Workspace]:
+def find_workspaces(input_target:str|Path=None,output_root:Path|str|None=None)->list[Workspace]:
     target=input_target or P_DIR
     p=Path(target).resolve()
     if not p.exists():return[]
     if p.is_file():
-        if is_ext(str(p),ext.MEDIA):return[Workspace(p)]
+        if is_ext(str(p),ext.MEDIA):return[Workspace(p,output_root)]
         if p.suffix.lower()in('.json','.srt','.txt'):
             raw=p.stem.split('.')[0]
             for tag in('_vocal','_music',f"_{Model.G.value}",f"_{Model.AI.value}",f"_{Model.L.value}",'_mixed','_S'):
                 if raw.endswith(tag):raw=raw[:-len(tag)]
             for v_ext in ext.VIDEO+ext.AUDIO:
                 for cand in(p.parent.parent/f"{raw}{v_ext}",p.parent/f"{raw}{v_ext}"):
-                    if cand.exists():return[Workspace(cand)]
-            return[Workspace(p.with_name(f"{raw}.mp4"))]
+                    if cand.exists():return[Workspace(cand,output_root)]
+            return[Workspace(p.with_name(f"{raw}.mp4"),output_root)]
     if p.is_dir():
         for e in ext.VIDEO:
             c=p.parent/f"{p.name}{e}"
-            if c.exists():return[Workspace(c)]
+            if c.exists():return[Workspace(c,output_root)]
         media_files={}
         for f in p.iterdir():
             if f.is_file()and is_ext(str(f),ext.VIDEO)and f.stem not in media_files:media_files[f.stem]=f
@@ -120,5 +124,5 @@ def find_workspaces(input_target:str|Path=None)->list[Workspace]:
                     for f in sub.iterdir():
                         if f.is_file()and is_ext(str(f),ext.AUDIO)and f.stem not in media_files:
                             if not any(f.stem.endswith(t)for t in('_vocal','_music','_mixed')):media_files[f.stem]=f
-        return[Workspace(f)for f in media_files.values()]
+        return[Workspace(f,output_root)for f in media_files.values()] 
     return[]

@@ -58,7 +58,8 @@ if __name__=='__main__':
         agr(('-l','--language'),type=str,default=','.join(LANGS)),
         agr(('-p','--pitch'),type=float,default=1.39),
         agr(('-a','--tempo'),type=float,default=1.25),
-        agr(('-v','--volume'),type=float,default=2.0)
+        agr(('-v','--volume'),type=float,default=2.0),
+        agr(('-o','--output'),type=str,default=None),
     )
-    for ws in find_workspaces(args.input):
+    for ws in find_workspaces(args.input,args.output):
         for l in str(args.language).split(','):run_tts(ws,l.strip(),float(args.pitch),float(args.tempo),float(args.volume))

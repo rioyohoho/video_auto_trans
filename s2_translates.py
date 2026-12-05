@@ -49,8 +49,10 @@ if __name__=='__main__':
         agr(('-l','--language'),type=str,default=','.join(LANGS)),
         agr(('-m','--model'),type=int,default=3),
         agr(('-s','--srt'),type=str2bool,default=True),
+        agr(('-o','--output'),type=str,default=None),
     )
-    langs,workspaces=str(args.language).split(','),find_workspaces(args.input)
+    langs=str(args.language).split(',')
+    workspaces=find_workspaces(args.input,args.output)
     if not workspaces:sys.exit(0)
     for ws in workspaces:
         txt.cyan(f"Translating: {ws.stem}")

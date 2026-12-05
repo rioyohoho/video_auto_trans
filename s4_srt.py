@@ -56,8 +56,10 @@ if __name__=='__main__':
         agr(('-c-wt','--word_timestamps'),type=str2bool),
         agr(('-c-copt','--condition_on_previous_text'),type=str2bool),
         agr(('-c-vf','--vad_filter'),type=str2bool),
+        agr(('-o','--output'),default=None),
     )
-    for k,v in list(vars(args).items())[4:]:
-        if v is not None:setattr(trC,k,v)
-    for ws in find_workspaces(args.input):
+    for k,v in vars(args).items():
+        if k in ('beam_size','word_timestamps','condition_on_previous_text','vad_filter') and v is not None:
+            setattr(trC,k,v)
+    for ws in find_workspaces(args.input,args.output):
         for l in str(args.language).split(','):run_word_srt(ws,l.strip(),int(args.words),args.primary_color)

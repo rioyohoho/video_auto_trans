@@ -29,6 +29,7 @@ def run(ws:Workspace,language:str=None):
 if __name__=='__main__':
     args=handle_input(
         agr(('-i','--input'),default=P_DIR),
+        agr(('-o','--output'),default=None),
         agr(('-l','--language'),type=str,default='auto'),
         agr(('-c','--_call'),default='transcribe'),
         agr(('-c-bs','--beam_size'),type=int),
@@ -36,9 +37,10 @@ if __name__=='__main__':
         agr(('-c-copt','--condition_on_previous_text'),type=str2bool),
         agr(('-c-vf','--vad_filter'),type=str2bool),
     )
-    for k,v in list(vars(args).items())[2:]:
-        if v is not None:setattr(transcribe.C,k,v)
-    workspaces=find_workspaces(args.input)
+    for k,v in vars(args).items():
+        if k in ('_call','beam_size','word_timestamps','condition_on_previous_text','vad_filter') and v is not None:
+            setattr(transcribe.C,k,v)
+    workspaces=find_workspaces(args.input,args.output)
     if not workspaces:sys.exit(0)
     for ws in workspaces:
         txt.cyan(f"Transcribe: {ws.stem}")

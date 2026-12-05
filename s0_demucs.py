@@ -23,11 +23,11 @@ def run(ws:Workspace):
         raise
 
 if __name__=='__main__':
-    args=handle_input(agr(('-i','--input'),default=P_DIR),agr(('-m','--model'),default='voc'))
+    args=handle_input(agr(('-i','--input'),default=P_DIR),agr(('-o','--output'),default=None),agr(('-m','--model'),default='voc'))
     if args.model.lower()=='inst':demucs.C.mn_audio_separate='UVR-MDX-NET-Inst_HQ_3.onnx'
     elif args.model.lower()=='voc':demucs.C.mn_audio_separate='UVR-MDX-NET-Voc_FT.onnx'
     process:demucs.Processor=cal_time(lambda:demucs.Processor(),'Load Processor')
-    workspaces=find_workspaces(args.input)
+    workspaces=find_workspaces(args.input,args.output)
     if not workspaces:sys.exit(0)
     for ws in workspaces:
         txt.cyan(f"Processing Separation: {ws.stem}")
