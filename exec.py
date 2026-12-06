@@ -2,7 +2,7 @@ import os,sys,subprocess,platform
 from pathlib import Path
 from src.enties import agr,Canvas
 from src.utils import handle_input,ext,txt
-from src.configuration import TAR_LANG,LANGS,XTTS_TMP_VOICE,RENDER_CONFIG
+from src.configuration import TAR_LANG,LANGS,XTTS_TMP_VOICE,RENDER_CONFIG,SOFT_RENDER
 from src.workspace import Model,TransModel
 # $env:PYTHONUTF8=1
 
@@ -87,7 +87,7 @@ def resolve_output_dir(requested_output:str|None,video_path:str)->Path:
         txt.yellow(f'⚠️ Cannot use output directory "{requested_output}": {exc}. Using: "{fallback}"')
         return fallback
 
-def build_cmd(script:str,input_path:str,with_base_audio:float=0.0,output_dir:Path|None=None)->list:
+def build_cmd(script:str,input_path:str,with_base_audio:float=0.0,output_dir:Path|None=None,soft_render:bool|None=None)->list:
     if getattr(sys, "frozen", False):
         executable = Path(sys.executable).resolve().parent / f"{Path(script).stem}.exe"
         args=[str(executable),"-i",input_path]
@@ -96,7 +96,9 @@ def build_cmd(script:str,input_path:str,with_base_audio:float=0.0,output_dir:Pat
     for flag,val in DEFAULT_DATA.get(script,[]):args.extend([flag,str(val)])
     if output_dir:
         args.extend(["-o",str(output_dir)])
-    if script=="s6_video_complex.py":args.extend(["-ba",str(with_base_audio)])
+    if script=="s6_video_complex.py":
+        args.extend(["-ba",str(with_base_audio)])
+        if soft_render is not None:args.extend(["-sr",str(soft_render)])
     return args
 
 def find_first_existing(wdir:Path,candidates:list[str])->Path|None:
@@ -173,6 +175,7 @@ def main():
         agr(default=None,name_or_flags=('-i','--input')),
         agr(default=None,name_or_flags=('-o','--output'),type=str),
         agr(default=0.15,name_or_flags=('-wba','--with_base_audio'),type=float),
+        agr(default=SOFT_RENDER,name_or_flags=('-sr', '--soft_render'),type=str2bool),
         agr(default=IS_NEW_CMD_WINDOWN,name_or_flags=('-nw','--new_window'),type=str2bool),
         
         agr(default=0,name_or_flags=('-s0','--s0_demucs'),type=str2bool),
@@ -217,7 +220,7 @@ def main():
             base_audio=0.0
             if not bool(args.s0_demucs) and float(args.with_base_audio)>0:
                 base_audio=float(args.with_base_audio)
-            cmd_args=build_cmd(script,video_path,base_audio,output_dir)
+            cmd_args=build_cmd(script,video_path,base_audio,output_dir,bool(args.soft_render))
             txt.white(f"🚀 [{idx}/{total_tasks}] Launching: {script}")
             exit_code=run_cmd(cmd_args,script,new_window=bool(args.new_window))
             if exit_code!=0:txt.red(f"❌ Process {script} failed (Exit code: {exit_code})")
