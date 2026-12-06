@@ -10,6 +10,7 @@ from src.utils.video import get_media_duration
 from src.utils.file import r_json
 from src.utils.text import convert_srt
 from src.utils import logger as LG
+from src.utils.file_priority import resolve_priority_file
 from src.modules.render import video_complex
 from src.configuration import ext, TAR_LANG, SOFT_RENDER
 
@@ -81,8 +82,14 @@ def resolve_subtitle_path(media_path: Path, lang: str, custom_path: Optional[str
     if custom_path and Path(custom_path).exists(): return Path(custom_path).resolve()
     stem = media_path.stem
     for folder in [media_path.parent / stem, media_path.parent]:
-        if not folder.exists(): continue
-        found = resolve_file_priority(folder, stem, lang, ('.srt', '.json', '.txt'))
+        found = resolve_priority_file(folder, stem, lang, 'subtitles', (
+            f'{stem}_S.{lang}.srt', f'{stem}_S.{lang}.json',
+            f'{stem}_G.{lang}.srt', f'{stem}_G.{lang}.json',
+            f'{stem}_AI.{lang}.srt', f'{stem}_AI.{lang}.json',
+            f'{stem}_L.{lang}.srt', f'{stem}_L.{lang}.json',
+            f'{stem}.{lang}.srt', f'{stem}.{lang}.json',
+            f'{stem}.srt', f'{stem}.json', f'{stem}.txt'
+        ))
         if found: return found
     return None
 
@@ -121,19 +128,10 @@ def parse_subtitle_style(cfg: RC) -> Subtitle:
 def _find_audio_file(source_media: Path, lang: str, is_music: bool = False) -> Optional[Path]:
     stem = source_media.stem
     work_dir = source_media.parent / stem
-    if is_music:
-        for f in (work_dir, source_media.parent):
-            for e in ext.AUDIO:
-                for p in (f"{stem}_music", "music"):
-                    cand = f / f"{p}{e}"
-                    if cand.exists() and cand.is_file() and cand.stat().st_size > 0: return cand.resolve()
-        return None
-    for f in (work_dir, source_media.parent):
-        found = resolve_file_priority(f, stem, lang, ext.AUDIO)
+    for folder in (work_dir, source_media.parent):
+        category = 'music' if is_music else 'vocal'
+        found = resolve_priority_file(folder, stem, lang, category)
         if found: return found
-        for e in ext.AUDIO:
-            cand = f / f"{stem}_vocal{e}"
-            if cand.exists() and cand.is_file() and cand.stat().st_size > 0: return cand.resolve()
     return None
 
 def build_audio_tracks(source_media: Path, lang: str, cfg: RC, total_dur: float) -> List[Clip_Audio]:

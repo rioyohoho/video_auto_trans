@@ -2,6 +2,7 @@ import sys
 from enum import IntEnum
 from pathlib import Path
 from src.utils import is_ext
+from src.utils.file_priority import resolve_priority_file
 from src.configuration import ext,aud,P_DIR
 from enum import StrEnum
 
@@ -31,15 +32,9 @@ class Workspace:
     def vocal_path(self,e:str='.mp3')->Path:return self.work_dir/f"{self.stem}_vocal{e}"
     def music_path(self,e:str='.mp3')->Path:return self.work_dir/f"{self.stem}_music{e}"
     def find_vocal(self)->Path|None:
-        for e in ext.AUDIO:
-            p=self.work_dir/f"{self.stem}_vocal{e}"
-            if p.exists()and p.stat().st_size>0:return p
-        return None
+        return resolve_priority_file(self.work_dir,self.stem,'','vocal') or resolve_priority_file(self.root_dir,self.stem,'','vocal')
     def find_music(self)->Path|None:
-        for e in ext.AUDIO:
-            p=self.work_dir/f"{self.stem}_music{e}"
-            if p.exists()and p.stat().st_size>0:return p
-        return None
+        return resolve_priority_file(self.work_dir,self.stem,'','music') or resolve_priority_file(self.root_dir,self.stem,'','music')
     def find_transcribe_audio(self)->Path:
         v=self.find_vocal()
         if v:return v
@@ -55,16 +50,11 @@ class Workspace:
         tag=""if m in(0,'0','','DEFAULT')else(f"_{Model.G.value}"if m in(1,'1','G','G_TRAN','GOOGLE')else(f"_{Model.AI.value}"if m in(2,'2','AI','AI_TRAN')else f"_{Model.L.value}"))
         return self.work_dir/f"{self.stem}{tag}.{lang}.{ext_name}"
     def find_speech_doc(self,lang:str,mode:str|Model=Model.G)->Path|None:
-        m=mode.value if isinstance(mode,Model)else str(mode)
-        tags=[f"_{m}",f"_{Model.L.value}",f"_{Model.AI.value}",f"_{Model.G.value}"]
-        for tag in dict.fromkeys(tags):
-            for e in('.json','.srt','.txt'):
-                p=self.work_dir/f"{self.stem}{tag}.{lang}{e}"
-                if p.exists()and p.stat().st_size>0:return p
-        for e in('.json','.srt','.txt'):
-            p=self.work_dir/f"{self.stem}.{lang}{e}"
-            if p.exists()and p.stat().st_size>0:return p
-        return None
+        m=mode.value if isinstance(mode,Model)else str(mode).upper()
+        category='speech_ai' if m=='AI' else ('speech_google' if m=='G' else 'subtitles')
+        found=resolve_priority_file(self.work_dir,self.stem,lang,category)
+        if found:return found
+        return resolve_priority_file(self.work_dir,self.stem,lang,'subtitles')
     def tts_dir(self,lang:str,mode:str|Model=Model.G)->Path:
         m=mode.value if isinstance(mode,Model)else str(mode)
         return self.work_dir/f"{self.stem}_{m}.{lang}"
@@ -75,13 +65,8 @@ class Workspace:
         m=mode.value if isinstance(mode,Model)else str(mode)
         return self.work_dir/f"{self.stem}_{m}.{lang}_mixed.{fmt}"
     def find_media_srt(self,lang:str)->Path:
-        for tag in(f"_{Model.G.value}",f"_{Model.AI.value}",f"_{Model.L.value}"):
-            for e in ext.MEDIA:
-                p=self.work_dir/f"{self.stem}{tag}.{lang}{e}"
-                if p.exists()and p.stat().st_size>0:return p
-        for e in ext.MEDIA:
-            p=self.work_dir/f"{self.stem}.{lang}{e}"
-            if p.exists()and p.stat().st_size>0:return p
+        found=resolve_priority_file(self.work_dir,self.stem,lang,'srt_media')
+        if found:return found
         v=self.find_vocal()
         return v if v else self.media_path
     def word_json(self,lang:str,words:int=1,mode:str='S')->Path:return self.work_dir/f"{self.stem}_{mode}.{lang}.json"
