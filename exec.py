@@ -122,11 +122,28 @@ def get_expected_outputs(script:str,video_path:str,output_dir:str)->list[Path]:
             outs.append(find_first_existing(wdir,j_cand)or(wdir/f"{stem}.{l}.json"))
             outs.append(find_first_existing(wdir,s_cand)or(wdir/f"{stem}.{l}.srt"))
         return outs
-    if script=="s3_Google_speech.py":return[wdir/f"{stem}_G.{l}_mixed.mp3"for l in langs]
-    if script=="s3_AI_speech.py":return[wdir/f"{stem}_AI.{l}_mixed.wav"for l in langs]
+    if script=="s3_Google_speech.py":
+        outs=[]
+        for l in langs:
+            found=find_first_existing(wdir,[f"{stem}_G.{l}_mixed.mp3",f"{stem}_G.{l}.mp3",f"{stem}_G.{l}.wav"])
+            outs.append(found or wdir/f"{stem}_G.{l}_mixed.mp3")
+        return outs
+    if script=="s3_AI_speech.py":
+        outs=[]
+        for l in langs:
+            found=find_first_existing(wdir,[f"{stem}_AI.{l}_mixed.wav",f"{stem}_AI.{l}.wav",f"{stem}_AI.{l}.mp3"])
+            outs.append(found or wdir/f"{stem}_AI.{l}_mixed.wav")
+        return outs
     if script=="s4_srt.py":
         outs=[]
-        for l in langs:outs.extend([wdir/f"{stem}_S.{l}.json",wdir/f"{stem}_S.{l}.srt"])
+        for l in langs:
+            found_pair=None
+            for source in ('G','AI','L',''):
+                prefix=f"{stem}_{source}.{l}_S.{l}" if source else f"{stem}_S.{l}"
+                j=wdir/f"{prefix}.json";s=wdir/f"{prefix}.srt"
+                if j.exists()and j.stat().st_size>0 and s.exists()and s.stat().st_size>0:
+                    found_pair=[j,s];break
+            outs.extend(found_pair or [wdir/f"{stem}_S.{l}.json",wdir/f"{stem}_S.{l}.srt"])
         return outs
     if script in("s5_ocr_delogo.py","s5.1_ocr_delogo_gui.py"):return[wdir/"blurs.json"]
     if script=="s6_video_complex.py":

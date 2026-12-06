@@ -1,4 +1,5 @@
 import re
+import shutil
 from dataclasses import astuple,asdict
 from src.enties import Transcribe,agr
 from src.utils.text import str2bool
@@ -24,11 +25,18 @@ def split_sentence_words(words:list[Transcribe],pause_th:float=0.45)->list[list[
 
 def run_word_srt(ws:Workspace,lang:str,words:int=1,primary_color:str=None,sec_color:str="#FFFFFF"):
     out_json,out_srt=ws.work_dir/f"{ws.stem}_S.{lang}.json",ws.work_dir/f"{ws.stem}_S.{lang}.srt"
+    audio_target=ws.find_media_srt(lang)
+    source_tag=next((tag for tag in('_G','_AI','_L') if f"{ws.stem}{tag}.{lang}" in audio_target.stem),None)
+    alias_stem=f"{ws.stem}{source_tag}.{lang}_S.{lang}" if source_tag else None
+    alias_json=ws.work_dir/f"{alias_stem}.json" if alias_stem else None
+    alias_srt=ws.work_dir/f"{alias_stem}.srt" if alias_stem else None
     if out_json.exists()and out_json.stat().st_size>0 and out_srt.exists()and out_srt.stat().st_size>0:
+        if alias_json and alias_srt:
+            if not alias_json.exists():shutil.copyfile(out_json,alias_json)
+            if not alias_srt.exists():shutil.copyfile(out_srt,alias_srt)
         txt.magenta(f'[PASS] "{str(out_json)}"')
         txt.magenta(f'[PASS] "{str(out_srt)}"')
         return
-    audio_target=ws.find_media_srt(lang)
     if primary_color:
         raw_words:list[Transcribe]=mdl.transcribe_length(str(audio_target),lang,1)
         for d in raw_words:d.text=re.sub(r'[^\w\s]+','',d.text,flags=re.UNICODE).strip()
@@ -43,6 +51,16 @@ def run_word_srt(ws:Workspace,lang:str,words:int=1,primary_color:str=None,sec_co
             for d in data:d.text=re.sub(r'[^\w\s]+','',d.text,flags=re.UNICODE).strip()
     w_json(str(out_json),[asdict(d)for d in data])
     w_text(str(out_srt),to_srt([astuple(d)for d in data]))
+    if alias_json and alias_srt:
+        w_json(str(alias_json),[asdict(d)for d in data])
+        w_text(str(alias_srt),to_srt([astuple(d)for d in data]))
+        txt.green(f'[DONE]: "{str(alias_json)}"')
+        txt.green(f'[DONE]: "{str(alias_srt)}"')
+        try:
+            shutil.copy2(str(out_srt),str(alias_srt))
+            txt.green(f'[COPY]: "{str(out_srt)}" -> "{str(alias_srt)}"')
+        except Exception as e:
+            txt.red(f'[COPY ERROR]: {e}')
     txt.green(f'[DONE]: "{str(out_json)}"')
     txt.green(f'[DONE]: "{str(out_srt)}"')
 

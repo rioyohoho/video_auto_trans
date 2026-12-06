@@ -129,8 +129,12 @@ def _find_audio_file(source_media: Path, lang: str, is_music: bool = False) -> O
     stem = source_media.stem
     work_dir = source_media.parent / stem
     for folder in (work_dir, source_media.parent):
-        category = 'music' if is_music else 'vocal'
-        found = resolve_priority_file(folder, stem, lang, category)
+        if is_music:
+            found = resolve_priority_file(folder, stem, lang, 'music')
+        else:
+            found = resolve_priority_file(folder, stem, lang, 'speech')
+            if not found:
+                found = resolve_priority_file(folder, stem, lang, 'vocal')
         if found: return found
     return None
 

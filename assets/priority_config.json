@@ -1,5 +1,11 @@
 {
   "subtitles": [
+    "*_G.{{TAR_LANG}}_S.{{TAR_LANG}}.json",
+    "*_G.{{TAR_LANG}}_S.{{TAR_LANG}}.srt",
+    "*_L.{{TAR_LANG}}_S.{{TAR_LANG}}.json",
+    "*_L.{{TAR_LANG}}_S.{{TAR_LANG}}.srt",
+    "*_AI.{{TAR_LANG}}_S.{{TAR_LANG}}.json",
+    "*_AI.{{TAR_LANG}}_S.{{TAR_LANG}}.srt",
     "*_L.{{TAR_LANG}}.json",
     "*_L.{{TAR_LANG}}.srt",
     "*_S.{{TAR_LANG}}.json",
@@ -18,24 +24,12 @@
   "speech_google": [
     "*_G.{{TAR_LANG}}.json",
     "*_G.{{TAR_LANG}}.srt",
-    "*_G.{{TAR_LANG}}.txt",
-    "*_L.{{TAR_LANG}}.json",
-    "*_L.{{TAR_LANG}}.srt",
-    "*_AI.{{TAR_LANG}}.json",
-    "*_AI.{{TAR_LANG}}.srt",
-    "*.{{TAR_LANG}}.json",
-    "*.{{TAR_LANG}}.srt"
+    "*_G.{{TAR_LANG}}.txt"
   ],
   "speech_ai": [
     "*_AI.{{TAR_LANG}}.json",
     "*_AI.{{TAR_LANG}}.srt",
-    "*_AI.{{TAR_LANG}}.txt",
-    "*_L.{{TAR_LANG}}.json",
-    "*_L.{{TAR_LANG}}.srt",
-    "*_G.{{TAR_LANG}}.json",
-    "*_G.{{TAR_LANG}}.srt",
-    "*.{{TAR_LANG}}.json",
-    "*.{{TAR_LANG}}.srt"
+    "*_AI.{{TAR_LANG}}.txt"
   ],
   "vocal": [
     "*_vocal.mp3",
@@ -76,5 +70,19 @@
     "*_vocal.wav",
     "*.{{TAR_LANG}}.mp3",
     "*.{{TAR_LANG}}.wav"
+  ],
+  "speech": [
+    "*_G.{{TAR_LANG}}_mixed.mp3",
+    "*_G.{{TAR_LANG}}_mixed.wav",
+    "*_AI.{{TAR_LANG}}_mixed.wav",
+    "*_AI.{{TAR_LANG}}_mixed.mp3",
+    "*_L.{{TAR_LANG}}_mixed.mp3",
+    "*_L.{{TAR_LANG}}_mixed.wav",
+    "*_G.{{TAR_LANG}}.mp3",
+    "*_G.{{TAR_LANG}}.wav",
+    "*_AI.{{TAR_LANG}}.wav",
+    "*_AI.{{TAR_LANG}}.mp3",
+    "*_L.{{TAR_LANG}}.mp3",
+    "*_L.{{TAR_LANG}}.wav"
   ]
 }

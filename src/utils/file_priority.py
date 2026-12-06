@@ -1,9 +1,11 @@
 import json
 import fnmatch
+import re
 from pathlib import Path
 from typing import Iterable, Optional
 
-from src.configuration import PRIORITY_CONFIG, TAR_LANG
+import src.configuration as configuration
+from src.configuration import PRIORITY_CONFIG
 
 
 def _load_config() -> dict:
@@ -20,23 +22,33 @@ def _load_config() -> dict:
 
 
 def _render_pattern(pattern: str, stem: str, lang: str) -> str:
-    replacements = {
-        '{{STEM}}': stem,
-        '{{stem}}': stem,
-        '{STEM}': stem,
-        '{stem}': stem,
-        '{{TAR_LANG}}': lang,
-        '{{tar_lang}}': lang,
-        '{TAR_LANG}': lang,
-        '{tar_lang}': lang,
-        '{{LANG}}': lang,
-        '{{lang}}': lang,
-        '{LANG}': lang,
-        '{lang}': lang,
+    def stringify(value) -> str:
+        if isinstance(value, (list, tuple, set)):
+            return ','.join(str(item) for item in value)
+        if value is None:
+            return ''
+        return str(value)
+
+    function_values = {
+        'stem': stem,
+        'lang': lang,
+        'language': lang,
+        'tar_lang': lang,
     }
+
+    def replace_match(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name == name.lower():
+            if name in function_values:
+                return stringify(function_values[name])
+        elif name == name.upper():
+            if hasattr(configuration, name):
+                return stringify(getattr(configuration, name))
+        return match.group(0)
+
     rendered = str(pattern)
-    for key, value in replacements.items():
-        rendered = rendered.replace(key, value)
+    rendered = re.sub(r'\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}', replace_match, rendered)
+    rendered = re.sub(r'\{([A-Za-z_][A-Za-z0-9_]*)\}', replace_match, rendered)
     return rendered
 
 

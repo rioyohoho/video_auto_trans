@@ -21,7 +21,11 @@ def run_tts(ws:Workspace,lang:str,pitch:float=1.39,tempo:float=1.25,volume:float
     if not segments:return
     out_audio,seg_dir=ws.tts_audio(lang,fmt=fmt,mode=mode),ws.tts_dir(lang,mode=mode)
     seg_dir.mkdir(parents=True,exist_ok=True)
-    if mode=='AI':
+    combined_path=None
+    if out_audio.exists()and out_audio.stat().st_size>0:
+        peechs=None
+        combined_path=out_audio
+    elif mode=='AI':
         peechs=[]
         for s in segments:
             tx=s.text.strip()+('.'if not s.text.strip().endswith(('.',',','!','?'))else'')
@@ -34,9 +38,12 @@ def run_tts(ws:Workspace,lang:str,pitch:float=1.39,tempo:float=1.25,volume:float
             else:dur=get_media_duration(sp)
             peechs.append(Clip_Audio(start=round(s.start,3),end=round(s.start+dur,3),source=Source(start=0.0,end=dur,path=str(sp))))
     else:peechs=mdl.texts_to_speechs(segments,seg_dir,target_lang=lang,pitch=pitch,tempo=tempo,volume=volume)
-    if not peechs:return
-    combined_path,_=mdl.combine_audio_files(peechs,out_audio,auto_speed=any(s.end>0 for s in segments))
+    if peechs:
+        combined_path,_=mdl.combine_audio_files(peechs,out_audio,auto_speed=any(s.end>0 for s in segments))
     mus,voc=ws.find_music(),ws.find_vocal()
+    if combined_path and not mus:
+        txt.magenta(f'[PASS] "{str(out_audio)}"')
+        return
     if combined_path and mus:
         vols=ws.get_mix_volumes()
         m_dur,s_dur=get_media_duration(str(mus)),get_media_duration(str(combined_path))

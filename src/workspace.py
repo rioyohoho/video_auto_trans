@@ -52,9 +52,12 @@ class Workspace:
     def find_speech_doc(self,lang:str,mode:str|Model=Model.G)->Path|None:
         m=mode.value if isinstance(mode,Model)else str(mode).upper()
         category='speech_ai' if m=='AI' else ('speech_google' if m=='G' else 'subtitles')
-        found=resolve_priority_file(self.work_dir,self.stem,lang,category)
-        if found:return found
-        return resolve_priority_file(self.work_dir,self.stem,lang,'subtitles')
+        for folder in (self.work_dir,self.root_dir):
+            found=resolve_priority_file(folder,self.stem,lang,category)
+            if found:return found
+            found=resolve_priority_file(folder,self.stem,lang,'subtitles')
+            if found:return found
+        return None
     def tts_dir(self,lang:str,mode:str|Model=Model.G)->Path:
         m=mode.value if isinstance(mode,Model)else str(mode)
         return self.work_dir/f"{self.stem}_{m}.{lang}"
@@ -65,8 +68,9 @@ class Workspace:
         m=mode.value if isinstance(mode,Model)else str(mode)
         return self.work_dir/f"{self.stem}_{m}.{lang}_mixed.{fmt}"
     def find_media_srt(self,lang:str)->Path:
-        found=resolve_priority_file(self.work_dir,self.stem,lang,'srt_media')
-        if found:return found
+        for folder in (self.work_dir,self.root_dir):
+            found=resolve_priority_file(folder,self.stem,lang,'srt_media')
+            if found:return found
         v=self.find_vocal()
         return v if v else self.media_path
     def word_json(self,lang:str,words:int=1,mode:str='S')->Path:return self.work_dir/f"{self.stem}_{mode}.{lang}.json"
