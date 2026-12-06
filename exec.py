@@ -171,6 +171,10 @@ end tell'''
 def main():
     args=handle_input(
         agr(default=None,name_or_flags=('-i','--input')),
+        agr(default=None,name_or_flags=('-o','--output'),type=str),
+        agr(default=0.15,name_or_flags=('-wba','--with_base_audio'),type=float),
+        agr(default=IS_NEW_CMD_WINDOWN,name_or_flags=('-nw','--new_window'),type=str2bool),
+        
         agr(default=0,name_or_flags=('-s0','--s0_demucs'),type=str2bool),
         agr(default=1,name_or_flags=('-s1','--s1_transcribe'),type=str2bool),
         agr(default=1,name_or_flags=('-s2','--s2_translates'),type=str2bool),
@@ -179,10 +183,7 @@ def main():
         agr(default=0,name_or_flags=('-s4','--s4_srt'),type=str2bool),
         agr(default=0,name_or_flags=('-s5','--s5_ocr_delogo'),type=str2bool),
         agr(default=0,name_or_flags=('-s5.1','--s5.1_ocr_delogo_gui'),type=str2bool),
-        agr(default=1,name_or_flags=('-s6','--s6_video_complex'),type=str2bool),
-        agr(default=IS_NEW_CMD_WINDOWN,name_or_flags=('-nw','--new_window'),type=str2bool),
-        agr(default=0.15,name_or_flags=('-wba','--with_base_audio'),type=float),
-        agr(default=None,name_or_flags=('-o','--output'),type=str)
+        agr(default=1,name_or_flags=('-s6','--s6_video_complex'),type=str2bool)
     )
     video_list=collect_video_paths(args.input)
     if not video_list:
