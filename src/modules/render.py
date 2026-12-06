@@ -299,9 +299,9 @@ def build_subtitles(v_cur: str, subs: List[Transcribe], W: int, H: int, source: 
     v_n = 'v_sub'
     return f"[{v_cur}]subtitles=filename='{p}'[{v_n}]", v_n, ass
 
-def video_complex(source: Path, timestamps: Optional[List[Timestamp]], audios: Optional[List[Clip_Audio]], subtitles: Optional[List[Transcribe]] = None, images: Optional[List[Clip_Video]] = None, blurs: Optional[List[Polygon]] = None, target: Optional[Path] = None, subtitle_style: Optional[Subtitle] = None, _force_cpu: bool = False) -> Path:
+def video_complex(source: Path, timestamps: Optional[List[Timestamp]], audios: Optional[List[Clip_Audio]], subtitles: Optional[List[Transcribe]] = None, images: Optional[List[Clip_Video]] = None, blurs: Optional[List[Polygon]] = None, target: Optional[Path] = None, subtitle_style: Optional[Subtitle] = None, _force_cpu: bool = False, soft_render: Optional[bool] = None) -> Path:
     target = target or source.with_name(source.stem + '_final.mp4')
-    soft_render = SOFT_RENDER
+    soft_render = SOFT_RENDER if soft_render is None else soft_render
     if soft_render and timestamps:
         LG.ln('SOFT_RENDER keeps the complete source video; trim timestamps are ignored.', LG.Y)
         timestamps = None
@@ -371,7 +371,7 @@ def video_complex(source: Path, timestamps: Optional[List[Timestamp]], audios: O
         if not _force_cpu and any(any(name in value for name in ('_nvenc', '_amf', '_vaapi', '_qsv')) for value in hardware_args):
             LG.ln('GPU render failed; retrying with CPU encoder.', LG.Y)
             target.unlink(missing_ok=True)
-            return video_complex(source, timestamps, audios, subtitles, images, blurs, target, subtitle_style, _force_cpu=True)
+            return video_complex(source, timestamps, audios, subtitles, images, blurs, target, subtitle_style, _force_cpu=True, soft_render=soft_render)
         raise subprocess.CalledProcessError(process.returncode, cmd, output=stderr_output)
     LG.cl(1); LG.ln('✅ Render successfully!', LG.G)
     if not is_use.o_ff_filter:

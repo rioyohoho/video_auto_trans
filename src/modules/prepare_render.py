@@ -11,7 +11,7 @@ from src.utils.file import r_json
 from src.utils.text import convert_srt
 from src.utils import logger as LG
 from src.modules.render import video_complex
-from src.configuration import ext, TAR_LANG
+from src.configuration import ext, TAR_LANG, SOFT_RENDER
 
 def _resolve_color_val(val: Any, default: str = "#ffffffff") -> str:
     if not val: return default
@@ -161,7 +161,7 @@ def build_images_from_keyframes(keyframes_list: List[Video_Keyframes], total_dur
         for f in vk.frames: imgs.append(Clip_Video(start=getattr(f, 'start', .0), end=getattr(f, 'end', total_dur) or total_dur, layer=vk.clip.layer, scale=f.scale, opacity=f.opacity, focus=f.focus, source=Source(path=p, start=.0, end=total_dur)))
     return imgs
 
-def prepare_and_render(input_media: Union[str, Path], output_target: Optional[Union[str, Path]] = None, lang: str = TAR_LANG, config_path: Optional[Union[str, Path]] = None, start: float = 0.0, end: float = 0.0, base_audio: Optional[float] = None) -> Optional[Path]:
+def prepare_and_render(input_media: Union[str, Path], output_target: Optional[Union[str, Path]] = None, lang: str = TAR_LANG, config_path: Optional[Union[str, Path]] = None, start: float = 0.0, end: float = 0.0, base_audio: Optional[float] = None, soft_render: Optional[bool] = None) -> Optional[Path]:
     source = Path(input_media).resolve()
     if not source.exists(): return None
     cfg = RC.load(config_path)
@@ -197,6 +197,6 @@ def prepare_and_render(input_media: Union[str, Path], output_target: Optional[Un
     images = build_images_from_keyframes(cfg.add_images, total_dur)
     for im in images:
         if im.source and im.source.path: LG.ln(f"Image: {Path(im.source.path).resolve()}", LG.G)
-    return video_complex(source=source, timestamps=ts, audios=audios, subtitles=subtitles if subtitles else None, images=images if images else None, blurs=blurs if blurs else None, target=final_target, subtitle_style=sub_style)
+    return video_complex(source=source, timestamps=ts, audios=audios, subtitles=subtitles if subtitles else None, images=images if images else None, blurs=blurs if blurs else None, target=final_target, subtitle_style=sub_style, soft_render=SOFT_RENDER if soft_render is None else soft_render)
 
 
