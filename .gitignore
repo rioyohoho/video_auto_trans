@@ -1,0 +1,8 @@
+cookies.*
+
+build/*
+temp/*
+tmp/*
+test/*
+
+__pycache__/*
