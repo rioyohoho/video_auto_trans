@@ -383,10 +383,17 @@ def watch_batch_downloads(
             time.sleep(poll_interval)
 
 
-def main(config_path: Path, now: str = '/s') -> None:
+def main(config_path: Path, now: str = '/s', target_profile: str | None = None) -> None:
     resolved_cfg = _resolve_path(config_path, BASE_DIR)
     cfg = json.loads(resolved_cfg.read_text(encoding="utf-8"))
     cfg_dir = resolved_cfg.parent
+
+    target_profile = (
+        target_profile.strip()
+        if target_profile and target_profile.strip()
+        else str(cfg.get("target_profile") or "").strip()
+        or input("Nhập URL profile Douyin: ").strip()
+    )
 
     dl_cfg = cfg.get("download_video", {})
     aweme_json_path = _resolve_path(cfg["path_aweme_ids"], cfg_dir)
@@ -488,6 +495,11 @@ if __name__ == "__main__":
             ("-n", "--now"),
             default='/s',
             type=str,
+        ),
+        agr(
+            ("-tp", "--target-profile"),
+            default=None,
+            type=str,
         )
     )
-    main(args.input_config, now=args.now)
+    main(args.input_config, now=args.now, target_profile=args.target_profile)
